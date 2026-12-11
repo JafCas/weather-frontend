@@ -19,7 +19,7 @@ onUnmounted(() => {
 <template>
   <div class="app-container">
     <AppHeader />
-    <main>
+    <main class="dashboard-main">
       <WeatherWidget />
       <ForecastList />
     </main>
@@ -30,93 +30,36 @@ onUnmounted(() => {
 .app-container {
   display: flex;
   flex-direction: column;
-  align-items: center;
   width: 100%;
-  max-width: 1200px;
+  max-width: 64rem;
   min-height: 100vh;
-  margin: 0 auto;
-  padding: 1rem;
+  margin-inline: auto;
+  padding: 1.5rem 1.25rem 5rem;
+  gap: 2rem;
 }
 
-@media (min-width: 768px) {
+@media (min-width: 640px) {
   .app-container {
-    padding: 2rem;
+    padding: 2.5rem 2rem 6rem;
   }
-}
-
-.app-header {
-  margin-bottom: 3rem;
-  text-align: center;
-  width: 100%;
-}
-
-.header-content {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1.5rem;
-  width: 100%;
-}
-
-@media (min-width: 768px) {
-  .header-content {
-    flex-direction: row;
-    justify-content: space-between;
-    align-items: center;
-  }
-}
-
-.lang-switcher {
-  padding: 0.5rem 1rem;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-}
-
-.lang-select {
-  background: transparent;
-  color: var(--text-primary);
-  border: none;
-  font-size: 1rem;
-  outline: none;
-  cursor: pointer;
-  font-family: inherit;
-}
-
-.lang-select option {
-  background: #1e293b;
-  color: #f1f5f9;
-}
-
-.app-header h1 {
-  font-size: 2rem;
-  font-weight: 700;
-  background: linear-gradient(to right, #ffffff, var(--accent));
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.2));
-}
-
-@media (min-width: 768px) {
-  .app-header h1 {
-    font-size: 2.5rem;
-  }
-}
-
-main {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: 100%;
-  gap: 1.5rem;
 }
 
 @media (min-width: 1024px) {
-  main {
-    flex-direction: row;
-    align-items: stretch;
-    justify-content: center;
-    gap: 3rem;
+  .app-container {
+    gap: 2.5rem;
+  }
+}
+
+.dashboard-main {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  gap: 2rem;
+}
+
+@media (min-width: 1024px) {
+  .dashboard-main {
+    gap: 2.5rem;
   }
 }
 </style>

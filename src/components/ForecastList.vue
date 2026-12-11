@@ -17,75 +17,104 @@ const getIcon = (code: number) => {
 </script>
 
 <template>
-  <div class="forecast-list glass-panel">
-    <h3>{{ t('forecast.title') }}</h3>
-    <div class="forecast-container" v-if="forecast.length > 0">
-      <div v-for="item in forecast" :key="item.time" class="forecast-item glass-item">
-        <span class="time">{{ formatTime(item.time) }}</span>
-        <component :is="getIcon(item.weathercode)" :size="24" class="icon" />
+  <section class="forecast-list">
+    <h3 class="forecast-heading sk-label">{{ t('forecast.title') }}</h3>
+
+    <ul v-if="forecast.length > 0" class="forecast-container">
+      <li
+        v-for="(item, index) in forecast"
+        :key="item.time"
+        class="forecast-item"
+        :class="index === 0 ? 'sk-inset is-now' : 'sk-raised-sm'"
+      >
+        <span class="time sk-label" :class="{ 'is-now-label': index === 0 }">
+          {{ formatTime(item.time) }}
+        </span>
+        <component
+          :is="getIcon(item.weathercode)"
+          :size="28"
+          class="icon"
+          stroke-width="1.75"
+        />
         <span class="temp">{{ Math.round(item.temperature) }}°</span>
-      </div>
-    </div>
-    <div v-else class="forecast-loading">
+      </li>
+    </ul>
+
+    <div v-else class="forecast-loading sk-raised">
       {{ t('forecast.waiting') }}
     </div>
-  </div>
+  </section>
 </template>
 
 <style scoped>
 .forecast-list {
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  gap: 1rem;
   width: 100%;
-  max-width: 600px;
 }
 
-.forecast-list h3 {
-  margin-bottom: 1.5rem;
-  font-size: 1.25rem;
-  font-weight: 500;
-  text-align: center;
+.forecast-heading {
+  text-align: start;
 }
 
 .forecast-container {
   display: flex;
   gap: 1rem;
+  list-style: none;
+  margin: -1rem -1.25rem;
+  padding: 1rem 1.25rem;
   overflow-x: auto;
-  padding-bottom: 1rem;
-  /* hide scrollbar for cleaner look */
-  scrollbar-width: none;
 }
 
-.forecast-container::-webkit-scrollbar {
-  display: none;
+@media (min-width: 640px) {
+  .forecast-container {
+    margin: -1rem -0.75rem;
+    padding: 1rem 0.75rem;
+  }
 }
 
 .forecast-item {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.75rem;
-  min-width: 80px;
+  justify-content: center;
+  gap: 0.65rem;
+  min-width: 6rem;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  padding: 1.125rem 0.75rem;
 }
 
 .time {
-  font-size: 0.875rem;
-  color: var(--text-secondary);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.is-now-label {
+  color: var(--accent);
 }
 
 .icon {
+  color: var(--sky);
+}
+
+.is-now .icon {
   color: var(--accent);
 }
 
 .temp {
-  font-size: 1.25rem;
+  font-size: 0.9375rem;
   font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg);
 }
 
 .forecast-loading {
-  text-align: center;
-  color: var(--text-secondary);
+  border-radius: 1.5rem;
   padding: 2rem;
+  text-align: center;
+  font-size: 0.9375rem;
+  color: var(--muted);
 }
 </style>
