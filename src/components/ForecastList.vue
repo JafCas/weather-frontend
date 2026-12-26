@@ -1,19 +1,16 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useWeatherStore } from '../stores/weather';
-import { getWeatherIcon, formatTime } from '../utils/weather';
+import { formatTime } from '../utils/weather';
+import { getWeatherIconComponent } from '../utils/weatherIcons';
 import { useI18n } from 'vue-i18n';
-import * as icons from 'lucide-vue-next';
 
 const weatherStore = useWeatherStore();
 const { t } = useI18n();
 
 const forecast = computed(() => weatherStore.weather?.forecast || []);
 
-const getIcon = (code: number) => {
-  const iconName = getWeatherIcon(code);
-  return (icons as any)[iconName] || icons.Sun;
-};
+const getIcon = (code: number) => getWeatherIconComponent(code);
 </script>
 
 <template>

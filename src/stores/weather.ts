@@ -1,48 +1,58 @@
 import { defineStore } from 'pinia';
+import type {
+  CurrentWeather,
+  ForecastPoint,
+  WeatherData,
+  WeatherError,
+  WeatherLocation,
+  WeatherPayload,
+} from '../types/contract';
 
-export interface WeatherData {
-  current: {
-    temperature: number;
-    windspeed: number;
-    weathercode: number;
-  };
-  forecast: Array<{
-    time: string;
-    temperature: number;
-    weathercode: number;
-  }>;
-}
-
-const getAuthHeaders = () => {
-  const headers = new Headers();
-  const authHeader = import.meta.env.VITE_WEATHER_API_AUTH_HEADER as string | undefined;
-  const authToken = import.meta.env.VITE_WEATHER_API_AUTH_TOKEN as string | undefined;
-
-  if (authHeader) {
-    headers.set('Authorization', authHeader);
-  } else if (authToken) {
-    headers.set('Authorization', `Bearer ${authToken}`);
-  }
-
-  return headers;
+export type {
+  CurrentWeather,
+  ForecastPoint,
+  WeatherData,
+  WeatherError,
+  WeatherLocation,
+  WeatherPayload,
 };
 
-const normalizeWeatherData = (data: any): WeatherData | null => {
-  if (!data) return null;
+export interface ConnectOptions {
+  apiUrl?: string;
+  wsUrl?: string;
+}
 
-  if (data.current && Array.isArray(data.forecast)) {
-    return data as WeatherData;
+const normalizeWeatherData = (data: any): WeatherPayload | null => {
+  if (!data || typeof data !== 'object') return null;
+
+  if (data.current && typeof data.current.temperature === 'number' && Array.isArray(data.forecast)) {
+    return {
+      location: data.location,
+      current: {
+        temperature: data.current.temperature,
+        windspeed: data.current.windspeed ?? 0,
+        weathercode: data.current.weathercode ?? 0,
+        isDay: data.current.isDay,
+        observedAt: data.current.observedAt,
+      },
+      forecast: data.forecast,
+      fetchedAt: data.fetchedAt,
+      stale: data.stale,
+    };
   }
 
   const current = data.current_weather ?? data.current ?? data;
   if (typeof current?.temperature === 'number') {
     return {
+      location: data.location,
       current: {
         temperature: current.temperature,
         windspeed: current.windspeed ?? 0,
         weathercode: current.weathercode ?? 0,
       },
       forecast: Array.isArray(data.forecast) ? data.forecast : [],
+      fetchedAt: data.fetchedAt,
+      stale: data.stale,
     };
   }
 
@@ -51,61 +61,126 @@ const normalizeWeatherData = (data: any): WeatherData | null => {
 
 export const useWeatherStore = defineStore('weather', {
   state: () => ({
-    weather: null as WeatherData | null,
+    weather: null as WeatherPayload | null,
+    error: null as WeatherError | null,
     isConnected: false,
     socket: null as WebSocket | null,
     pollIntervalId: null as number | null,
+    reconnectTimeoutId: null as number | null,
+    shouldReconnect: false,
+    activeApiUrl: null as string | null,
+    activeWsUrl: null as string | null,
   }),
   actions: {
-    connect() {
-      if (this.socket) return;
-      if (this.pollIntervalId) return;
+    connect(options?: ConnectOptions) {
+      const apiUrl =
+        options?.apiUrl ??
+        (import.meta.env.VITE_WEATHER_API_URL as string | undefined);
+      const wsUrl =
+        options?.wsUrl ??
+        (import.meta.env.VITE_WEBSOCKET_URL as string | undefined);
 
-      const apiUrl = import.meta.env.VITE_WEATHER_API_URL as string | undefined;
+      // Avoid redundant reconnect if already running on the exact same target
+      if (
+        (this.socket || this.pollIntervalId) &&
+        this.activeApiUrl === (apiUrl ?? null) &&
+        this.activeWsUrl === (wsUrl ?? null)
+      ) {
+        return;
+      }
+
+      this.disconnect();
+      this.activeApiUrl = apiUrl ?? null;
+      this.activeWsUrl = wsUrl ?? null;
+
       if (apiUrl) {
-        this.startPolling(apiUrl);
+        void this.startPolling(apiUrl);
         return;
       }
 
-      const wsUrl = import.meta.env.VITE_WEBSOCKET_URL as string | undefined;
       if (!wsUrl) {
-        console.error('Missing VITE_WEATHER_API_URL or VITE_WEBSOCKET_URL environment variable');
+        const err: WeatherError = {
+          code: 'MISSING_ENDPOINT',
+          message: 'Missing VITE_WEATHER_API_URL or VITE_WEBSOCKET_URL configuration.',
+        };
+        this.error = err;
+        console.error(err.message);
         return;
       }
 
-      this.socket = new WebSocket(wsUrl);
-      
-      this.socket.onopen = () => {
+      this.startWebSocket(wsUrl);
+    },
+
+    startWebSocket(wsUrl: string) {
+      this.shouldReconnect = true;
+      const socket = new WebSocket(wsUrl);
+      this.socket = socket;
+
+      socket.onopen = () => {
+        if (this.socket !== socket) return;
         this.isConnected = true;
-        console.log('Connected to Weather WebSocket');
+        this.error = null;
       };
 
-      this.socket.onmessage = (event) => {
+      socket.onmessage = (event) => {
+        if (this.socket !== socket) return;
         try {
-          const data = JSON.parse(event.data);
-          if (data.type === 'weather_update') {
-            this.weather = data.data;
+          const frame = JSON.parse(event.data);
+          if (frame.type === 'weather_update') {
+            const normalized = normalizeWeatherData(frame.data);
+            if (normalized) {
+              this.weather = normalized;
+              this.error = null;
+            }
+          } else if (frame.type === 'weather_error') {
+            this.error = {
+              code: frame.code || 'UPSTREAM_ERROR',
+              message: frame.message || 'Weather data temporarily unavailable.',
+              retryAfterMs: frame.retryAfterMs,
+            };
           }
         } catch (error) {
           console.error('Failed to parse websocket message', error);
         }
       };
 
-      this.socket.onclose = () => {
+      socket.onerror = () => {
+        if (this.socket !== socket) return;
+        this.isConnected = false;
+      };
+
+      socket.onclose = () => {
+        if (this.socket !== socket) return;
         this.isConnected = false;
         this.socket = null;
-        console.log('Disconnected from Weather WebSocket. Reconnecting in 5s...');
-        setTimeout(() => this.connect(), 5000);
+
+        if (!this.shouldReconnect) {
+          return;
+        }
+
+        const retryDelayMs = this.error?.retryAfterMs ?? 5000;
+        this.reconnectTimeoutId = window.setTimeout(() => {
+          this.reconnectTimeoutId = null;
+          if (this.shouldReconnect && this.activeWsUrl) {
+            this.startWebSocket(this.activeWsUrl);
+          }
+        }, retryDelayMs);
       };
     },
+
     async startPolling(apiUrl: string) {
-      const pollIntervalMs = Number(import.meta.env.VITE_WEATHER_POLL_INTERVAL_MS) || 60000;
+      if (this.pollIntervalId !== null) {
+        window.clearInterval(this.pollIntervalId);
+        this.pollIntervalId = null;
+      }
+
+      this.activeApiUrl = apiUrl;
+      const pollIntervalMs =
+        Number(import.meta.env.VITE_WEATHER_POLL_INTERVAL_MS) || 60000;
 
       const fetchWeather = async () => {
         try {
-          const response = await fetch(apiUrl, {
-            headers: getAuthHeaders(),
-          });
+          const response = await fetch(apiUrl);
 
           if (!response.ok) {
             throw new Error(`Weather API error: ${response.status}`);
@@ -117,28 +192,54 @@ export const useWeatherStore = defineStore('weather', {
           if (normalized) {
             this.weather = normalized;
             this.isConnected = true;
+            this.error = null;
           } else {
-            console.warn('Weather API returned an unexpected payload.');
+            this.error = {
+              code: 'INVALID_PAYLOAD',
+              message: 'Weather API returned an unexpected payload.',
+            };
           }
         } catch (error) {
           this.isConnected = false;
+          this.error = {
+            code: 'FETCH_FAILED',
+            message:
+              error instanceof Error
+                ? error.message
+                : 'Failed to fetch weather data',
+          };
           console.error('Failed to fetch weather data', error);
         }
       };
 
       await fetchWeather();
-      this.pollIntervalId = window.setInterval(fetchWeather, pollIntervalMs);
+      if (this.activeApiUrl === apiUrl) {
+        this.pollIntervalId = window.setInterval(fetchWeather, pollIntervalMs);
+      }
     },
+
     disconnect() {
-      if (this.socket) {
-        this.socket.close();
-        this.socket = null;
+      this.shouldReconnect = false;
+      this.activeApiUrl = null;
+      this.activeWsUrl = null;
+
+      if (this.reconnectTimeoutId !== null) {
+        window.clearTimeout(this.reconnectTimeoutId);
+        this.reconnectTimeoutId = null;
       }
 
-      if (this.pollIntervalId) {
+      if (this.socket) {
+        const closingSocket = this.socket;
+        this.socket = null;
+        closingSocket.close();
+      }
+
+      if (this.pollIntervalId !== null) {
         window.clearInterval(this.pollIntervalId);
         this.pollIntervalId = null;
       }
-    }
-  }
+
+      this.isConnected = false;
+    },
+  },
 });

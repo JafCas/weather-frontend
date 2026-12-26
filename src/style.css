@@ -1,6 +1,6 @@
 @import url("https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap");
 
-:root,
+/* Base light theme tokens — strictly scoped to SPA & MFE roots (never mutates host :root or html) */
 .weather-app-root,
 .weather-widget-root {
   color-scheme: light dark;
@@ -36,10 +36,13 @@
   accent-color: var(--accent);
 }
 
+/* System dark preference: applies only to standalone SPA (unless .light) or MFE with data-theme="system"/unset */
 @media (prefers-color-scheme: dark) {
-  :root:not(.light),
   :root:not(.light) .weather-app-root,
-  :root:not(.light) .weather-widget-root {
+  :root:not(.light) .weather-widget-root[data-theme="system"],
+  :root:not(.light) .weather-widget-root[data-theme="system"] .weather-widget-root,
+  :root:not(.light) .weather-widget-root:not([data-theme]) {
+    color-scheme: dark;
     --bg: #23262d;
     --surface: #272a32;
     --fg: #e8e4dc;
@@ -56,15 +59,31 @@
   }
 }
 
-:root.light,
+/* Explicit light theme (SPA class or MFE host data-theme) */
 .light .weather-app-root,
-.light .weather-widget-root {
+.weather-widget-root[data-theme="light"],
+.weather-widget-root[data-theme="light"] .weather-widget-root {
   color-scheme: light;
+  --bg: #e9e5df;
+  --surface: #ece8e2;
+  --fg: #3a3835;
+  --muted: #645f58;
+  --accent: #d98e63;
+  --accent-soft: #f0c9ae;
+  --sky: #7fa8c9;
+  --sage: #8fae9a;
+  --danger: #c96b63;
+  --sh-dark: rgba(163, 147, 126, 0.5);
+  --sh-light: rgba(255, 253, 249, 0.95);
+  --edge: rgba(255, 255, 255, 0.55);
+  --glow: rgba(240, 190, 140, 0.55);
 }
 
-:root.dark,
+/* Explicit dark theme (SPA class or MFE host data-theme) */
 .dark .weather-app-root,
-.dark .weather-widget-root {
+.dark .weather-widget-root:not([data-theme="light"]),
+.weather-widget-root[data-theme="dark"],
+.weather-widget-root[data-theme="dark"] .weather-widget-root {
   color-scheme: dark;
   --bg: #23262d;
   --surface: #272a32;
@@ -79,11 +98,6 @@
   --sh-light: rgba(60, 65, 78, 0.55);
   --edge: rgba(255, 255, 255, 0.06);
   --glow: rgba(232, 167, 124, 0.35);
-}
-
-html {
-  background-color: var(--bg);
-  transition: background-color 0.4s ease;
 }
 
 .weather-app-root *,
@@ -115,6 +129,9 @@ html {
   font-family: var(--font-sans);
   color: var(--fg);
   -webkit-font-smoothing: antialiased;
+  transition:
+    background-color 0.35s ease,
+    color 0.35s ease;
 }
 
 .weather-app-root ::selection,
@@ -237,8 +254,8 @@ html {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html,
   .weather-app-root,
+  .weather-widget-root,
   .weather-app-root .sk-press,
   .weather-widget-root .sk-press {
     transition-duration: 0.01ms !important;

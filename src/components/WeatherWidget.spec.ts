@@ -3,6 +3,7 @@ import { mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import WeatherWidget from './WeatherWidget.vue';
 import { useWeatherStore } from '../stores/weather';
+import { createWeatherI18n } from '../i18n';
 
 describe('WeatherWidget.vue', () => {
   beforeEach(() => {
@@ -10,7 +11,11 @@ describe('WeatherWidget.vue', () => {
   });
 
   it('renders loading state initially', () => {
-    const wrapper = mount(WeatherWidget);
+    const wrapper = mount(WeatherWidget, {
+      global: {
+        plugins: [createWeatherI18n('en')],
+      },
+    });
     expect(wrapper.text()).toContain('Loading real-time data...');
   });
 
@@ -26,9 +31,15 @@ describe('WeatherWidget.vue', () => {
     };
     store.isConnected = true;
 
-    const wrapper = mount(WeatherWidget);
+    const wrapper = mount(WeatherWidget, {
+      global: {
+        plugins: [createWeatherI18n('en')],
+      },
+    });
     expect(wrapper.text()).toContain('Benito Juarez, MX');
-    expect(wrapper.text()).toContain('25°');
+    expect(wrapper.text()).toContain('25');
+    expect(wrapper.text()).toContain('Live Conditions');
+    expect(wrapper.text()).toContain('Wind');
     expect(wrapper.find('.online').exists()).toBe(true);
   });
 });

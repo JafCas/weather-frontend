@@ -3,6 +3,7 @@ import { mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import ForecastList from './ForecastList.vue';
 import { useWeatherStore } from '../stores/weather';
+import { createWeatherI18n } from '../i18n';
 
 describe('ForecastList.vue', () => {
   beforeEach(() => {
@@ -10,7 +11,11 @@ describe('ForecastList.vue', () => {
   });
 
   it('renders loading state initially', () => {
-    const wrapper = mount(ForecastList);
+    const wrapper = mount(ForecastList, {
+      global: {
+        plugins: [createWeatherI18n('en')],
+      },
+    });
     expect(wrapper.text()).toContain('Waiting for data...');
   });
 
@@ -24,7 +29,11 @@ describe('ForecastList.vue', () => {
       ],
     };
 
-    const wrapper = mount(ForecastList);
+    const wrapper = mount(ForecastList, {
+      global: {
+        plugins: [createWeatherI18n('en')],
+      },
+    });
     expect(wrapper.text()).toContain('8-Hour Forecast');
     expect(wrapper.text()).toContain('20°');
     expect(wrapper.text()).toContain('22°');
