@@ -1,6 +1,6 @@
 {
   "name": "jca-weather-frontend",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "type": "module",
   "main": "./dist-lib/weather-widget.umd.cjs",
   "module": "./dist-lib/weather-widget.js",
@@ -20,17 +20,13 @@
     "backend-select": "node scripts/switch-backend.mjs",
     "build": "vue-tsc -b && vite build",
     "build:lib": "vue-tsc -b && LIB_BUILD=true vite build",
+    "test": "vitest run",
     "re-build": "rm -rf node_modules dist && npm install && npm run build",
     "re-build:lib": "rm -rf node_modules dist && npm install && npm run build:lib",
     "preview": "vite preview"
   },
   "dependencies": {
     "lucide-vue-next": "^1.0.0",
-    "pinia": "^3.0.4",
-    "vue": "^3.5.32",
-    "vue-i18n": "^11.4.0"
-  },
-  "peerDependencies": {
     "pinia": "^3.0.4",
     "vue": "^3.5.32",
     "vue-i18n": "^11.4.0"

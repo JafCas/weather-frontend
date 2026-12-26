@@ -4,7 +4,9 @@
   },
   "widget": {
     "city": "Benito Juárez, MX",
-    "loading": "Cargando datos en tiempo real..."
+    "loading": "Cargando datos en tiempo real...",
+    "liveConditions": "Condiciones en vivo",
+    "wind": "Viento"
   },
   "forecast": {
     "title": "Pronóstico de 8 horas",

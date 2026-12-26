@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useWeatherStore } from '../stores/weather';
-import { getWeatherIcon } from '../utils/weather';
+import { getWeatherIconComponent, Loader2 } from '../utils/weatherIcons';
 import { useI18n } from 'vue-i18n';
-import * as icons from 'lucide-vue-next';
 
 const weatherStore = useWeatherStore();
 const { t } = useI18n();
@@ -11,9 +10,8 @@ const { t } = useI18n();
 const weather = computed(() => weatherStore.weather?.current);
 
 const IconComponent = computed(() => {
-  if (!weather.value) return icons.Loader2;
-  const iconName = getWeatherIcon(weather.value.weathercode);
-  return (icons as any)[iconName] || icons.Sun;
+  if (!weather.value) return Loader2;
+  return getWeatherIconComponent(weather.value.weathercode);
 });
 
 const orbGradient = computed(() => {
@@ -54,7 +52,7 @@ const orbGradient = computed(() => {
         <div class="widget-header">
           <div class="location-block">
             <div class="status-row">
-              <span class="sk-label">Live Conditions</span>
+              <span class="sk-label">{{ t('widget.liveConditions') }}</span>
               <span
                 v-if="weatherStore.isConnected"
                 class="status-indicator online"
@@ -77,7 +75,7 @@ const orbGradient = computed(() => {
 
         <div class="meta-pills">
           <span class="meta-pill sk-inset">
-            <span class="sk-label">Wind</span>
+            <span class="sk-label">{{ t('widget.wind') }}</span>
             <span class="meta-value">{{ Math.round(weather.windspeed) }} km/h</span>
           </span>
         </div>

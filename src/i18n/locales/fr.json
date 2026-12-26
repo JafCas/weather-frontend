@@ -4,7 +4,9 @@
   },
   "widget": {
     "city": "Benito Juarez, MX",
-    "loading": "Chargement des données en temps réel..."
+    "loading": "Chargement des données en temps réel...",
+    "liveConditions": "Conditions en direct",
+    "wind": "Vent"
   },
   "forecast": {
     "title": "Prévisions sur 8 heures",

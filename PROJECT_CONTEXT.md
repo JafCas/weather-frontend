@@ -18,7 +18,7 @@ Real-time weather dashboard and embeddable weather widget displaying current con
 The project builds **two** artifacts from the same source tree (controlled by `LIB_BUILD=true` in [vite.config.ts](./vite.config.ts)):
 
 1. **SPA (`dist/`)**: [index.html](./index.html) → [src/main.ts](./src/main.ts) → [src/App.vue](./src/App.vue). Mounts to `#app` inside `<body class="weather-app-root">`.
-2. **Embeddable Widget Library (`dist-lib/`)**: [widget-entry.ts](./widget-entry.ts) → [src/components/WeatherWidget.vue](./src/components/WeatherWidget.vue) + [src/style.css](./src/style.css). Exports `initWeatherWidget({ selector, apiUrl? })` and binds `window.WeatherWidget.init`. Externalizes `vue`, `react`, `pinia`, and `vue-i18n`.
+2. **Self-Contained Micro-Frontend Library (`dist-lib/`)**: [widget-entry.ts](./widget-entry.ts) → [src/components/WidgetRoot.vue](./src/components/WidgetRoot.vue) (`WeatherWidget.vue` + `ForecastList.vue`) + [src/style.css](./src/style.css). Exports `initWeatherWidget(config): WeatherWidgetHandle | null` (with `update`, `getWeather`, `subscribe`, `unmount`, `weather:update` CustomEvent) and binds `window.WeatherWidget.init`. Bundles `vue`, `pinia`, and `vue-i18n` internally with framework-free public types in [src/types/contract.ts](./src/types/contract.ts) so hosts need zero Vue peer dependencies.
 
 ## 3. Directory & Module Map
 
@@ -81,8 +81,8 @@ Run from `/Users/leonelcastillo/gemini/projects/weather/frontend`:
 
 ## 9. Constraints, Known Issues & Unverified Areas
 
-- **Existing unit tests fail as-is**: [src/components/WeatherWidget.spec.ts](./src/components/WeatherWidget.spec.ts) and [src/components/ForecastList.spec.ts](./src/components/ForecastList.spec.ts) mount components without registering `i18n` (`global: { plugins: [i18n] }`), throwing `SyntaxError: Need to install with app.use function`. Additionally, [package.json](./package.json) has no `"test"` script despite [README.md](./README.md) referencing `npm run test`.
-- **DOM hooks asserted by specs**: Preserve `.online`, `.offline`, `.forecast-item`, and existing i18n keys (`widget.city`, `widget.loading`, `forecast.title`, `forecast.waiting`) when editing components.
-- **Bundle size**: `WeatherWidget.vue` and `ForecastList.vue` use `import * as icons from 'lucide-vue-next'` for dynamic icon lookup, bundling the full icon set (~760–790 kB JS chunk).
+- **Unit tests**: [src/components/WeatherWidget.spec.ts](./src/components/WeatherWidget.spec.ts), [src/components/ForecastList.spec.ts](./src/components/ForecastList.spec.ts), and [widget-entry.spec.ts](./widget-entry.spec.ts) pass via `npm run test` (`vitest run`).
+- **DOM hooks asserted by specs**: Preserve `.online`, `.offline`, `.forecast-item`, `.weather-widget-shell`, and existing i18n keys (`widget.city`, `widget.loading`, `widget.liveConditions`, `widget.wind`, `forecast.title`, `forecast.waiting`) when editing components.
+- **Bundle size**: [src/utils/weatherIcons.ts](./src/utils/weatherIcons.ts) uses explicit tree-shaken `lucide-vue-next` icon imports (~75 kB gzipped self-contained ES bundle including Vue 3, Pinia, and `vue-i18n`).
 - **Single-location scope**: City name is static in i18n locale files (`widget.city`); multi-city switching and °C/°F conversion are not implemented in the store or backend contract.
-- **Unverified / External**: `NPM_TOKEN` secret must be configured in GitHub repository settings (`JafCas/weather-frontend`) for automated tag-based publishing; Cloud Run deployment config is outside `frontend/`; backend implementation resides in `../backend`.
+- **Unverified / External**: `NPM_TOKEN` secret must be configured in GitHub repository settings (`JafCas/weather-frontend`) for automated tag-based publishing; backend implementation resides in `../backend`.
